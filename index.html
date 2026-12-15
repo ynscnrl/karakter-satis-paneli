@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karakter Satış Paneli</title>
+<style>
+:root{color-scheme:dark;--bg:#10121b;--card:#191c2a;--edge:#353b50;--ink:#edf0ff;--muted:#b2bad3;--accent:#b0f0c6}
+[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top right,#242544,transparent 55%),var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1120px;margin:auto;padding:clamp(16px,4vw,48px)}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3.1rem);line-height:1.1;letter-spacing:-.04em}h2{font-size:1.25rem}p,small{color:var(--muted)}header{display:grid;gap:8px;margin-bottom:24px}
+.layout{display:grid;grid-template-columns:1.08fr .92fr;gap:18px;align-items:start}.stack,.panel,form{display:grid;gap:14px;min-width:0}.panel,details{background:var(--card);border:1px solid var(--edge);border-radius:16px;padding:18px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}label{display:grid;gap:4px;font-size:.91rem;font-weight:650}
+input,textarea,select,button{font:inherit}input,textarea,select{width:100%;min-width:0;color:var(--ink);border:1px solid var(--edge);border-radius:9px;background:#111421;padding:9px}
+textarea{resize:vertical}button{border:1px solid var(--edge);background:#252a3e;color:var(--ink);border-radius:9px;padding:8px 12px;font-weight:700;cursor:pointer}
+button.primary{color:#142317;background:var(--accent);border-color:var(--accent)}button:disabled{opacity:.55;cursor:default}summary{cursor:pointer;font-weight:700}details label{margin:10px 0}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.actions{display:flex;flex-wrap:wrap;gap:8px}.item{border-top:1px solid var(--edge);padding:12px 0;display:grid;gap:6px;overflow-wrap:anywhere}.item:first-child{border-top:0;padding-top:0}.item h3{font-size:1rem}.positive{color:var(--accent)}.negative,[data-error=true]{color:#ffabae}
+.result{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.result div{background:#111421;border-radius:10px;padding:8px;font-size:.85rem}.result output{display:block;font-size:1.05rem;font-weight:800;overflow-wrap:anywhere}footer{margin-top:18px}output{font-variant-numeric:tabular-nums}
+@media(max-width:760px){.layout{grid-template-columns:1fr}}@media(max-width:380px){.fields,.result{grid-template-columns:1fr}}
+</style>
+</head>
+<body><main>
+<header><h1>Karakter Satış Paneli</h1><p>Karakterlerini takip et, ilan metni hazırla, teklifin sana ne bırakacağını gör.</p></header>
+<div class="layout">
+<div class="stack">
+<details>
+<summary>Bir ilandan alanları doldur</summary>
+<label>İlan metni<textarea id="paste" rows="5" placeholder="Oyun: …&#10;Sunucu: …&#10;Seviye: 85&#10;Fiyat: 1.200 TL"></textarea></label>
+<button id="parse" type="button">Alanları doldur</button>
+</details>
+<section class="panel" aria-labelledby="entry-title">
+<h2 id="entry-title">Karakter ekle</h2>
+<form id="entry">
+<div class="fields">
+<label>Karakter adı<input name="name" maxlength="80" required></label>
+<label>Oyun<input name="game" maxlength="80" required></label>
+<label>Sunucu<input name="server" maxlength="80"></label>
+<label>Sınıf<input name="role" maxlength="80"></label>
+<label>Seviye<input name="level" type="number" min="1" max="99999"></label>
+<label>Durum<select name="status"><option>Hazırlanıyor</option><option>Satışta</option><option>Satıldı</option></select></label>
+<label>Toplam maliyet (TL)<input name="cost" inputmode="decimal" maxlength="20" placeholder="Örn. 800"></label>
+<label><span id="price-label">İlan fiyatı (TL)</span><input name="price" inputmode="decimal" maxlength="20" placeholder="Örn. 1.200,00"></label>
+</div>
+<label>Ekipman ve ilan notu<textarea name="notes" rows="2" maxlength="800"></textarea></label>
+<div class="actions"><button class="primary" type="submit">Karakteri kaydet</button><button id="cancel" type="button" hidden>Vazgeç</button><button id="sample" type="button">Örnekle dene</button></div>
+<p id="entry-message" role="status" hidden></p>
+</form>
+</section>
+<section class="panel" aria-labelledby="copy-title" id="listing" hidden>
+<h2 id="copy-title">İlan metni</h2>
+<label>Paylaşılacak metin<textarea id="listing-text" rows="7" readonly></textarea></label>
+<div class="actions"><button id="copy" type="button">İlanı kopyala</button></div>
+<p id="copy-message" role="status" hidden></p>
+</section>
+</div>
+<div class="stack">
+<section class="panel" aria-labelledby="offer-title">
+<h2 id="offer-title">Bu teklif bana ne bırakır?</h2>
+<div class="fields">
+<label>Karakter seç<select id="offer-character"></select></label>
+<label>Teklif (TL)<input id="offer" inputmode="decimal" maxlength="20" placeholder="Örn. 1.200"></label>
+<label>Maliyet (TL)<input id="offer-cost" inputmode="decimal" maxlength="20" placeholder="Örn. 800"></label>
+<label>Komisyon (%)<input id="commission" inputmode="decimal" maxlength="8" value="0"></label>
+</div>
+<div class="result" aria-live="polite"><div>Komisyon<output id="fee">—</output></div><div>Eline geçen<output id="net">—</output></div><div>Kâr / zarar<output id="profit">—</output></div></div>
+<p id="offer-message" role="status" hidden></p>
+</section>
+<section class="panel" aria-labelledby="characters-title">
+<h2 id="characters-title">Karakterlerim</h2>
+<label>Duruma göre göster<select id="filter"><option value="">Tümü</option><option>Hazırlanıyor</option><option>Satışta</option><option>Satıldı</option></select></label>
+<div id="list"></div>
+</section>
+</div>
+</div>
+<footer><small>Kayıtlar bu tarayıcıda saklanır. Oyun hesabı bilgilerini ilan ve not alanlarına yazma.</small></footer>
+</main>
+<script>
+'use strict';
+const key = 'karakter-satis-paneli-v1';
+const byId = (id) => document.getElementById(id);
+const entry = byId('entry');
+const field = (name) => entry.elements.namedItem(name);
+const formatter = new Intl.NumberFormat('tr-TR', {style:'currency', currency:'TRY'});
+const money = (cents) => formatter.format(cents / 100);
+const inputAmount = (cents) => cents == null ? '' : (cents / 100).toFixed(2).replace('.', ',');
+let records = [];
+let editingId = null;
+let storageReadable = true;
+
+function amount(raw) {
+  const value = raw.trim().replace(/(?:\s*(?:TL|TRY)|\s*₺)$/i, '').replace(/^₺\s*/, '');
+  if (!value) return null;
+  const grouped = /^\d{1,3}(?:\.\d{3}){1,2}(?:,\d{1,2})?$/.test(value);
+  const decimal = grouped ? value.replace(/\./g,'') : value;
+  if (!/^\d{1,8}(?:[.,]\d{1,2})?$/.test(decimal)) return NaN;
+  return Math.round(Number(decimal.replace(',', '.')) * 100);
+}
+function calculate(offer, cost, rate) {
+  const fee = Math.round(offer * rate / 100);
+  return {fee, net: offer - fee, profit: cost == null ? null : offer - fee - cost};
+}
+function readListing(text) {
+  const labels = {oyun:'game', sunucu:'server', server:'server', karakter:'name', 'karakter adı':'name', sınıf:'role', class:'role', seviye:'level', level:'level', fiyat:'price', 'satış fiyatı':'price'};
+  const found = {};
+  for (const line of text.split(/\r?\n/)) {
+    const match = line.match(/^\s*([^:]+):\s*(.+?)\s*$/);
+    if (!match) continue;
+    const label = match[1].trim().toLocaleLowerCase('tr-TR');
+    if (!Object.hasOwn(labels, label)) continue;
+    const name = labels[label];
+    let value = match[2];
+    if (name === 'price') {
+      const parsed = amount(value);
+      if (parsed == null || !Number.isFinite(parsed)) continue;
+      value = inputAmount(parsed);
+    }
+    if (name === 'level' && (!/^\d{1,5}$/.test(value) || Number(value) < 1)) continue;
+    found[name] = value.slice(0, 80);
+  }
+  return found;
+}
+function message(id, text, error = false) {
+  const node = byId(id);
+  node.textContent = text;
+  node.hidden = !text;
+  node.dataset.error = String(error);
+}
+function readRecords() {
+  const saved = JSON.parse(localStorage.getItem(key) || '[]');
+  if (!Array.isArray(saved)) throw new TypeError('Geçersiz kayıtlar');
+  return saved;
+}
+function appendText(parent, tag, text) {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  parent.append(node);
+  return node;
+}
+function render() {
+  const selected = byId('offer-character').value;
+  const chooser = byId('offer-character');
+  chooser.replaceChildren(new Option('Elle gir', ''));
+  const list = byId('list');
+  list.replaceChildren();
+  const filter = byId('filter').value;
+  for (const record of records) {
+    chooser.add(new Option(record.name + ' · ' + record.game, record.id));
+    if (filter && record.status !== filter) continue;
+    const item = appendText(list, 'article', '');
+    item.className = 'item';
+    appendText(item, 'h3', record.name);
+    appendText(item, 'p', [record.game, record.server, record.role, record.level && 'Seviye ' + record.level, record.status, record.price != null && money(record.price)].filter(Boolean).join(' · '));
+    const actions = appendText(item, 'div', '');
+    actions.className = 'actions';
+    for (const [label, action] of [['Düzenle', () => edit(record)], ['İlanı hazırla', () => prepareListing(record)], ['Teklifi hesapla', () => selectOffer(record, true)]]) {
+      const button = appendText(actions, 'button', label);
+      button.type = 'button';
+      button.addEventListener('click', action);
+    }
+  }
+  if (!list.children.length) appendText(list, 'p', filter ? 'Bu durumda karakter yok.' : 'Henüz karakter eklenmedi.');
+  if (records.some((record) => record.id === selected)) chooser.value = selected;
+}
+function edit(record) {
+  editingId = record.id;
+  for (const name of ['name','game','server','role','level','status','notes']) field(name).value = record[name];
+  field('cost').value = inputAmount(record.cost);
+  field('price').value = inputAmount(record.price);
+  byId('entry-title').textContent = 'Karakteri düzenle';
+  byId('cancel').hidden = false;
+  byId('sample').disabled = true;
+  labelPrice();
+  field('name').focus();
+}
+function resetEntry() {
+  entry.reset();
+  editingId = null;
+  byId('entry-title').textContent = 'Karakter ekle';
+  byId('cancel').hidden = true;
+  byId('sample').disabled = false;
+  labelPrice();
+}
+function labelPrice() {
+  const sold = field('status').value === 'Satıldı';
+  byId('price-label').textContent = sold ? 'Satış fiyatı (TL)' : 'İlan fiyatı (TL)';
+  field('price').required = sold;
+}
+function prepareListing(record) {
+  const lines = [['Karakter',record.name],['Oyun',record.game],['Sunucu',record.server],['Sınıf',record.role],['Seviye',record.level],['Fiyat',record.price == null ? '' : inputAmount(record.price) + ' TL']];
+  const text = lines.filter(([,value]) => value).map(([label,value]) => label + ': ' + value);
+  if (record.notes) text.push('', record.notes);
+  byId('listing-text').value = text.join('\n');
+  byId('listing').hidden = false;
+  message('copy-message','');
+  byId('listing-text').focus();
+}
+function selectOffer(record, focus = false) {
+  byId('offer-character').value = record.id;
+  byId('offer').value = inputAmount(record.price);
+  byId('offer-cost').value = inputAmount(record.cost);
+  updateOffer();
+  if (focus) byId('offer').focus();
+}
+function updateOffer() {
+  const offer = amount(byId('offer').value);
+  const cost = amount(byId('offer-cost').value);
+  const rateAmount = amount(byId('commission').value);
+  const rate = (rateAmount ?? 0) / 100;
+  const valid = !Number.isNaN(offer) && !Number.isNaN(cost) && Number.isFinite(rate) && rate <= 100;
+  const result = valid && offer != null ? calculate(offer, cost, rate) : {};
+  for (const id of ['fee','net','profit']) byId(id).textContent = result[id] == null ? '—' : money(result[id]);
+  byId('profit').className = result.profit < 0 ? 'negative' : 'positive';
+  message('offer-message', valid ? (offer != null && cost == null ? 'Kârı görmek için maliyeti gir.' : '') : 'Geçerli TL tutarları ve 0–100 arası komisyon oranı gir.', !valid);
+}
+byId('parse').addEventListener('click', () => {
+  const parsed = readListing(byId('paste').value);
+  if (!Object.keys(parsed).length) {
+    message('entry-message','Oyun: … veya Fiyat: … gibi satır başlıkları ekle.', true);
+    field('game').focus();
+    return;
+  }
+  for (const [name,value] of Object.entries(parsed)) field(name).value = value;
+  message('entry-message','Bulunan alanlar dolduruldu. Kaydetmeden önce kontrol et.');
+  field('name').focus();
+});
+byId('cancel').addEventListener('click', () => { resetEntry(); message('entry-message',''); });
+field('status').addEventListener('change', labelPrice);
+byId('sample').addEventListener('click', () => {
+  const sample = {name:'Kızıl Muhafız',game:'Örnek RPG',server:'Kuzey',role:'Savaşçı',level:'85',status:'Satışta',cost:'800',price:'1.200',notes:'Örnek ekipman seti.'};
+  for (const [name,value] of Object.entries(sample)) field(name).value = value;
+  labelPrice();
+  byId('offer-character').value = '';
+  byId('offer').value = '1.200';
+  byId('offer-cost').value = '800';
+  byId('commission').value = '10';
+  updateOffer();
+  message('entry-message','Örnek alanlar dolduruldu. Kayıt henüz eklenmedi.');
+});
+entry.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(entry));
+  for (const name of ['name','game','server','role','level','notes']) data[name] = data[name].trim();
+  data.cost = amount(data.cost);
+  data.price = amount(data.price);
+  if (!data.name || !data.game || Number.isNaN(data.cost) || Number.isNaN(data.price) || (data.status === 'Satıldı' && data.price == null)) {
+    message('entry-message','Karakter adını ve oyunu yaz. Tutarları 800 veya 1.200,50 biçiminde gir.', true);
+    return;
+  }
+  try {
+    if (!storageReadable) throw new Error('Depolama okunamadı');
+    const latest = readRecords();
+    if (editingId && !latest.some((record) => record.id === editingId)) throw new Error('Kayıt bulunamadı');
+    const id = editingId ?? (globalThis.crypto?.randomUUID?.() ?? Date.now() + '-' + Math.random().toString(36).slice(2));
+    const record = {...data, id};
+    const next = editingId ? latest.map((old) => old.id === id ? record : old) : [record,...latest];
+    localStorage.setItem(key, JSON.stringify(next));
+    records = next;
+    byId('filter').value = '';
+    render();
+    resetEntry();
+    message('entry-message','Karakter kaydedildi.');
+  } catch {
+    message('entry-message','Karakter kaydedilemedi. Tarayıcı depolamasını kontrol et.', true);
+  }
+});
+byId('filter').addEventListener('change', render);
+byId('offer-character').addEventListener('change', () => {
+  const record = records.find((item) => item.id === byId('offer-character').value);
+  if (record) selectOffer(record);
+  else {
+    byId('offer').value = '';
+    byId('offer-cost').value = '';
+    updateOffer();
+  }
+});
+for (const id of ['offer','offer-cost','commission']) byId(id).addEventListener('input', updateOffer);
+byId('copy').addEventListener('click', async () => {
+  const text = byId('listing-text');
+  try {
+    await navigator.clipboard.writeText(text.value);
+    message('copy-message','İlan metni kopyalandı.');
+  } catch {
+    text.focus();
+    text.select();
+    message('copy-message','Metin seçildi. Kopyala komutunu kullan.');
+  }
+});
+try { records = readRecords(); }
+catch { storageReadable = false; message('entry-message','Tarayıcıdaki kayıtlar okunamadı.', true); }
+render();
+</script>
+</body></html>
