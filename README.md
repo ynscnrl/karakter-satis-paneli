@@ -1,5 +1,6 @@
 # Karakter Satış Paneli
 
+[English guide](README.en.md)
 Online oyun karakterlerinin ilanını, satış durumunu ve teklif kârını takip etmek için tarayıcıda çalışan bir araç.
 
 [Paneli aç](https://ynscnrl.github.io/karakter-satis-paneli/)
@@ -12,3 +13,7 @@ Online oyun karakterlerinin ilanını, satış durumunu ve teklif kârını taki
 4. Teklif, maliyet ve komisyon oranını girerek eline geçecek tutarı ve kârı gör. Hesaplar TL üzerinden yapılır.
 
 Uygulama tek bir `index.html` dosyasından oluşur. Dosyayı indirip tarayıcıda doğrudan da açabilirsin. Kayıtlar açtığın adres ve tarayıcıya özeldir. Yerel dosyadaki kayıtlar web sürümüne veya diğer cihazlara otomatik aktarılmaz. Karakter ilanları ve notlar tarayıcıda saklanır. Şifre ve benzeri hesap bilgilerini bu alanlara girme.
+
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) ile lisanslanmıştır.
